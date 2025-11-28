@@ -12,8 +12,11 @@ class BrandController extends Controller
      */
     public function index()
     {
-        $brands = Brand::all();
-        return response()->json($brands);
+        $brands = Brand::orderBy('name')->get();
+        return response()->json([
+            'success' => true,
+            'data' => $brands
+        ]);
     }
 
     /**
@@ -22,12 +25,22 @@ class BrandController extends Controller
     public function getByItemType(Request $request)
     {
         $itemType = $request->input('item_type');
-        $brands = Brand::where('item_type', 'like', '%' . $itemType . '%')
-                         ->orWhere('item_type', null)
-                         ->where('is_active', true)
-                         ->get();
         
-        return response()->json($brands);
+        $query = Brand::where('is_active', true);
+        
+        if ($itemType) {
+            $query->where(function($q) use ($itemType) {
+                $q->where('item_type', 'like', '%' . $itemType . '%')
+                  ->orWhere('item_type', null);
+            });
+        }
+        
+        $brands = $query->orderBy('name')->get();
+        
+        return response()->json([
+            'success' => true,
+            'data' => $brands
+        ]);
     }
 
     /**
