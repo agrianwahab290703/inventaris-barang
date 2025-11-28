@@ -4,6 +4,8 @@
 @section('page-title', 'Tambah Barang')
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
 <style>
 .dynamic-fields-container {
     margin-top: 20px;
@@ -53,10 +55,49 @@
 .brand-item button {
     margin-left: 10px;
 }
+.autocomplete-suggestions {
+    position: absolute;
+    border: 1px solid #ddd;
+    background: white;
+    max-height: 200px;
+    overflow-y: auto;
+    width: 100%;
+    z-index: 1000;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.autocomplete-suggestion {
+    padding: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+}
+.autocomplete-suggestion:hover {
+    background: #f0f0f0;
+}
+.form-group-autocomplete {
+    position: relative;
+}
+.autosave-indicator {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    padding: 10px 20px;
+    background: #28a745;
+    color: white;
+    border-radius: 4px;
+    display: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.select2-container {
+    width: 100% !important;
+}
 </style>
 @endpush
 
 @section('content')
+<div id="autosave-indicator" class="autosave-indicator">
+    <i class="fas fa-check"></i> Data tersimpan otomatis
+</div>
+
 <div class="card">
     <div class="card-header">
         <h2><i class="fas fa-plus"></i> Tambah Barang Baru</h2>
@@ -87,17 +128,19 @@
         </div>
 
         <div class="form-row">
-            <div class="form-group">
+            <div class="form-group form-group-autocomplete">
                 <label for="name">Nama Barang <span style="color: red;">*</span></label>
-                <input type="text" name="name" id="name" class="form-control" value="{{ old('name') }}" required>
+                <input type="text" name="name" id="name" class="form-control" value="{{ old('name') }}" required autocomplete="off">
+                <div id="name-suggestions" class="autocomplete-suggestions"></div>
                 @error('name')
                     <span class="error-text">{{ $message }}</span>
                 @enderror
+                <small class="form-text text-muted">Ketik untuk mencari dari database atau tambah nama baru</small>
             </div>
 
             <div class="form-group">
                 <label for="jenis_bmn">Jenis BMN</label>
-                <select name="jenis_bmn" id="jenis_bmn" class="form-control">
+                <select name="jenis_bmn" id="jenis_bmn" class="form-control select2">
                     <option value="">Pilih Jenis BMN</option>
                     <option value="TANAH" {{ old('jenis_bmn') == 'TANAH' ? 'selected' : '' }}>TANAH</option>
                     <option value="ALAT ANGKUTAN BERMOTOR" {{ old('jenis_bmn') == 'ALAT ANGKUTAN BERMOTOR' ? 'selected' : '' }}>ALAT ANGKUTAN BERMOTOR</option>
@@ -108,13 +151,14 @@
                 @error('jenis_bmn')
                     <span class="error-text">{{ $message }}</span>
                 @enderror
+                <small class="form-text text-muted">Dapat dicari dengan mengetik</small>
             </div>
         </div>
 
         <div class="form-row">
             <div class="form-group">
                 <label for="merek">Merek</label>
-                <select name="merek" id="merek" class="form-control">
+                <select name="merek" id="merek" class="form-control select2">
                     <option value="">Pilih Merek</option>
                 </select>
                 <button type="button" id="add-new-brand" class="btn btn-sm btn-info" style="margin-top: 5px;">
@@ -123,11 +167,12 @@
                 @error('merek')
                     <span class="error-text">{{ $message }}</span>
                 @enderror
+                <small class="form-text text-muted">Merek akan menyesuaikan dengan nama barang yang dipilih</small>
             </div>
 
             <div class="form-group">
                 <label for="category_id">Kategori <span style="color: red;">*</span></label>
-                <select name="category_id" id="category_id" class="form-control" required>
+                <select name="category_id" id="category_id" class="form-control select2" required>
                     <option value="">Pilih Kategori</option>
                     @foreach($categories as $category)
                         <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
@@ -270,8 +315,91 @@
 </div>
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 $(document).ready(function() {
+    // Initialize Select2 for dropdowns
+    $('.select2').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: function() {
+            return $(this).data('placeholder') || 'Pilih...';
+        },
+        allowClear: true
+    });
+
+    // Autocomplete for item name
+    let autocompleteTimeout;
+    const knownItems = [
+        'Tanah Bangunan Kantor Pemerintah', 'Kendaraan Dinas Bermotor Perorangan Lainnya',
+        'Mini Bus ( Penumpang 14 Orang Kebawah )', 'Sepeda Motor', 'Mobil Unit Produksi Film',
+        'Kursi Roda', 'Lemari Besi/Metal', 'Lemari Kayu', 'Rak Besi', 'Rak Kayu',
+        'Filing Cabinet Besi', 'Brandkas', 'Buffet', 'Tabung Pemadam Api',
+        'CCTV - Camera Control Television System', 'White Board', 'Peta',
+        'Alat Penghancur Kertas', 'Mesin Absensi', 'Overhead Projector',
+        'Focusing Screen/Layar LCD Projector', 'Perkakas Kantor Lainnya',
+        'Meja Kerja Kayu', 'Kursi Besi/Metal', 'Meja Rapat', 'Meja Komputer',
+        'Meja Resepsionis', 'Sofa', 'Jam Mekanis', 'Mesin Penghisap Debu/Vacuum Cleaner',
+        'Lemari Es', 'A.C. Split', 'Kipas Angin', 'Televisi', 'Loudspeaker',
+        'Wireless', 'Mic Conference', 'Dispenser', 'Mimbar/Podium', 'Karpet',
+        'Audio Mixing Console', 'Microphone/Wireless MIC', 'Microphone/Boom Stand',
+        'Power Amplifier', 'Digital LED Running Text', 'Lensa Kamera', 'Head Set',
+        'Camera Digital', 'Telephone (PABX)', 'P.C Unit', 'Lap Top', 'Note Book',
+        'Net Book', 'Tablet PC', 'Hard Disk', 'Printer (Peralatan Personal Komputer)',
+        'Scanner (Peralatan Personal Komputer)', 'Hub', 'Lukisan Cat Minyak', 'Software Komputer'
+    ];
+
+    $('#name').on('input', function() {
+        const value = $(this).val().toLowerCase();
+        const $suggestions = $('#name-suggestions');
+        
+        clearTimeout(autocompleteTimeout);
+        
+        if (value.length < 2) {
+            $suggestions.empty().hide();
+            return;
+        }
+        
+        autocompleteTimeout = setTimeout(function() {
+            const matches = knownItems.filter(item => 
+                item.toLowerCase().includes(value)
+            ).slice(0, 10);
+            
+            if (matches.length > 0) {
+                $suggestions.empty().show();
+                matches.forEach(function(match) {
+                    $suggestions.append(
+                        $('<div class="autocomplete-suggestion"></div>')
+                            .text(match)
+                            .on('click', function() {
+                                $('#name').val(match);
+                                $suggestions.empty().hide();
+                                loadBrands(); // Load brands when name is selected
+                            })
+                    );
+                });
+            } else {
+                $suggestions.empty().hide();
+            }
+        }, 300);
+    });
+
+    // Hide suggestions when clicking outside
+    $(document).on('click', function(e) {
+        if (!$(e.target).closest('.form-group-autocomplete').length) {
+            $('#name-suggestions').empty().hide();
+        }
+    });
+
+    // Auto-generate NUP if needed
+    $('#nup').on('blur', function() {
+        if (!$(this).val()) {
+            const currentYear = new Date().getFullYear();
+            const randomNum = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+            $(this).val(`NUP-${currentYear}-${randomNum}`);
+        }
+    });
+
     // Load brands on page load
     loadBrands();
     
@@ -283,12 +411,13 @@ $(document).ready(function() {
     // Brand management
     $('#add-new-brand').on('click', function() {
         $('#brandModal').modal('show');
+        loadBrandsList();
     });
     
     // Save new brand
     $('#save-brand').on('click', function() {
         var brandName = $('#brand_name').val();
-        var itemType = $('#brand_item_type').val();
+        var itemType = $('#brand_item_type').val() || $('#name').val();
         var isActive = $('#brand_is_active').is(':checked');
         
         if (!brandName) {
@@ -309,10 +438,11 @@ $(document).ready(function() {
                 $('#brand_name').val('');
                 loadBrands();
                 loadBrandsList();
+                showAutosaveIndicator();
                 alert('Merek berhasil ditambahkan!');
             },
             error: function(xhr) {
-                alert('Gagal menambahkan merek: ' + xhr.responseJSON.message);
+                alert('Gagal menambahkan merek: ' + (xhr.responseJSON?.message || 'Error tidak diketahui'));
             }
         });
     });
@@ -321,17 +451,11 @@ $(document).ready(function() {
     function loadBrands() {
         var categoryName = $('#category_id option:selected').text();
         var itemName = $('#name').val();
-        var itemType = categoryName;
+        var itemType = itemName || categoryName;
         
         // Use item name if category is not selected but item name contains keywords
-        if (!categoryName && itemName) {
-            if (itemName.toLowerCase().includes('laptop')) {
-                itemType = 'Laptop';
-            } else if (itemName.toLowerCase().includes('kamera')) {
-                itemType = 'Kamera';
-            } else if (itemName.toLowerCase().includes('mikroskop')) {
-                itemType = 'Mikroskop';
-            }
+        if (itemName) {
+            itemType = itemName;
         }
         
         $.ajax({
@@ -345,10 +469,23 @@ $(document).ready(function() {
                 $select.empty();
                 $select.append('<option value="">Pilih Merek</option>');
                 
-                response.data.forEach(function(brand) {
-                    var selected = brand.name === '{{ old('merek') }}' ? 'selected' : '';
-                    $select.append('<option value="' + brand.name + '" ' + selected + '>' + brand.name + '</option>');
+                if (response.data && response.data.length > 0) {
+                    response.data.forEach(function(brand) {
+                        var selected = brand.name === '{{ old('merek') }}' ? 'selected' : '';
+                        $select.append('<option value="' + brand.name + '" ' + selected + '>' + brand.name + '</option>');
+                    });
+                }
+                
+                // Reinitialize Select2 after updating options
+                $select.select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    placeholder: 'Pilih Merek',
+                    allowClear: true
                 });
+            },
+            error: function(xhr) {
+                console.error('Failed to load brands:', xhr);
             }
         });
     }
@@ -361,6 +498,11 @@ $(document).ready(function() {
             success: function(response) {
                 var $list = $('#brands-list');
                 $list.empty();
+                
+                if (!response.data || response.data.length === 0) {
+                    $list.append('<p class="text-muted">Belum ada merek</p>');
+                    return;
+                }
                 
                 response.data.forEach(function(brand) {
                     var activeStatus = brand.is_active ? 
@@ -382,6 +524,9 @@ $(document).ready(function() {
                         </div>
                     `);
                 });
+            },
+            error: function(xhr) {
+                console.error('Failed to load brands list:', xhr);
             }
         });
     }
@@ -398,14 +543,47 @@ $(document).ready(function() {
                 success: function() {
                     loadBrands();
                     loadBrandsList();
+                    showAutosaveIndicator();
                     alert('Merek berhasil dihapus!');
                 },
-                error: function() {
+                error: function(xhr) {
                     alert('Gagal menghapus merek!');
                 }
             });
         }
     };
+
+    // Show autosave indicator
+    function showAutosaveIndicator() {
+        $('#autosave-indicator').fadeIn(300).delay(2000).fadeOut(300);
+    }
+
+    // Form validation enhancement
+    $('#item-form').on('submit', function(e) {
+        let isValid = true;
+        const requiredFields = ['code', 'name', 'category_id', 'quantity', 'condition'];
+        
+        requiredFields.forEach(function(field) {
+            const $field = $('[name="' + field + '"]');
+            if (!$field.val()) {
+                isValid = false;
+                $field.addClass('is-invalid');
+            } else {
+                $field.removeClass('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            alert('Mohon lengkapi semua field yang wajib diisi (bertanda *)');
+            return false;
+        }
+    });
+
+    // Remove invalid class on input
+    $('input, select, textarea').on('change input', function() {
+        $(this).removeClass('is-invalid');
+    });
 });
 </script>
 @endpush
