@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Footer</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-wrapper {
+            display: flex;
+            flex: 1;
+        }
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #1e40af 0%, #3b82f6 100%);
+            padding: 2rem 0;
+            color: white;
+        }
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <div class="sidebar">
+            <h2>Sidebar</h2>
+            <p>Ini adalah sidebar untuk demo</p>
+        </div>
+        
+        <div class="main-content">
+            <h1>Test Perbaikan Footer</h1>
+            <div class="card">
+                <h2>Dashboard Inventaris Barang</h2>
+                <p>Ini adalah konten utama untuk menampilkan perbaikan footer.</p>
+                <p>Berikut adalah beberapa statistik:</p>
+                <ul>
+                    <li>Total Barang: 150</li>
+                    <li>Barang Tersedia: 120</li>
+                    <li>Sedang Dipinjam: 30</li>
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h2>Tabel Barang Stok Menipis</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Nama Barang</th>
+                            <th>Kategori</th>
+                            <th>Stok Tersedia</th>
+                            <th>Total Stok</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>BRG001</td>
+                            <td>Laptop Dell</td>
+                            <td>Elektronik</td>
+                            <td>2</td>
+                            <td>10</td>
+                        </tr>
+                        <tr>
+                            <td>BRG002</td>
+                            <td>Proyektor Epson</td>
+                            <td>Elektronik</td>
+                            <td>1</td>
+                            <td>5</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-bottom">
+            <div class="footer-content">
+                <div class="footer-copyright">
+                    <p>&copy; 2025 Sistem Inventaris Peminjaman Barang</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#" class="footer-link">Tentang</a>
+                    <a href="#" class="footer-link">Bantuan</a>
+                    <a href="#" class="footer-link">Kebijakan Privasi</a>
+                </div>
+            </div>
+            <div class="footer-credit">
+                <p>Dibuat dengan <i class="fas fa-heart text-danger"></i> oleh tim pengembang Indonesia</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
